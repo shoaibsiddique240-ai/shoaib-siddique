@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'rubabcollection4u@gmail.com';
+    }
+
+    function isWorkspaceAuthorized(userId) {
+      return isOwner(userId) || isBootstrappedAdmin();
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidYearMonth(val) {
+      return val is string && val.size() == 7 && val.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function isValidTimeString(val) {
+      return val is string && val.size() == 5 && val.matches('^([01]\\d|2[0-3]):[0-5]\\d$');
+    }
+
+    function isValidShopSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'shopName', 'ownerName', 'defaultBasicSalary',
+          'defaultAllowance', 'officeStartTime', 'officeEndTime', 'graceMinutes',
+          'minWorkingHours', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shopName', 'ownerName', 'defaultBasicSalary',
+          'defaultAllowance', 'officeStartTime', 'officeEndTime', 'graceMinutes',
+          'minWorkingHours', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 100
+        && data.ownerName is string && data.ownerName.size() <= 100
+        && (data.defaultBasicSalary is int || data.defaultBasicSalary is float)
+        && data.defaultBasicSalary >= 0 && data.defaultBasicSalary <= 10000000
+        && (data.defaultAllowance is int || data.defaultAllowance is float)
+        && data.defaultAllowance >= 0 && data.defaultAllowance <= 1000000
+        && isValidTimeString(data.officeStartTime)
+        && isValidTimeString(data.officeEndTime)
+        && (data.graceMinutes is int || data.graceMinutes is float)
+        && data.graceMinutes >= 0 && data.graceMinutes <= 180
+        && (data.minWorkingHours is int || data.minWorkingHours is float)
+        && data.minWorkingHours >= 0 && data.minWorkingHours <= 24
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployee(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'empCode', 'name', 'phone', 'role',
+          'joiningDate', 'basicSalary', 'monthlyAllowance', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'empCode', 'name', 'phone', 'role',
+          'joiningDate', 'basicSalary', 'monthlyAllowance', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.empCode is string && data.empCode.size() >= 1 && data.empCode.size() <= 20 && data.empCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.phone is string && data.phone.size() <= 25
+        && data.role is string && data.role.size() <= 60
+        && isValidDateString(data.joiningDate)
+        && (data.basicSalary is int || data.basicSalary is float)
+        && data.basicSalary >= 0 && data.basicSalary <= 10000000
+        && (data.monthlyAllowance is int || data.monthlyAllowance is float)
+        && data.monthlyAllowance >= 0 && data.monthlyAllowance <= 1000000
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceDays(days) {
+      return days is map
+        && days.size() <= 31
+        && days.keys().hasOnly([
+          '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
+          '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
+          '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31'
+        ])
+        && days.values().hasOnly(['P', 'A', 'L', 'T']);
+    }
+
+    function isValidDayTimeMap(timeMap) {
+      return timeMap is map
+        && timeMap.size() <= 31
+        && timeMap.keys().hasOnly([
+          '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
+          '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
+          '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31'
+        ]);
+    }
+
+    function isValidAttendance(data, userId) {
+      return data.keys().hasAll(['ownerId', 'employeeId', 'yearMonth', 'days', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'employeeId', 'yearMonth', 'days', 'arrivalTimes', 'checkOutTimes', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.employeeId is string && isValidId(data.employeeId)
+        && isValidYearMonth(data.yearMonth)
+        && isValidAttendanceDays(data.days)
+        && (!('arrivalTimes' in data) || isValidDayTimeMap(data.arrivalTimes))
+        && (!('checkOutTimes' in data) || isValidDayTimeMap(data.checkOutTimes))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSalaryAdjustment(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'employeeId', 'yearMonth', 'otherDeductions',
+          'deductionNote', 'useCustomAdvanceDeduction', 'customAdvanceDeduction', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'employeeId', 'yearMonth', 'otherDeductions',
+          'deductionNote', 'useCustomAdvanceDeduction', 'customAdvanceDeduction', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.employeeId is string && isValidId(data.employeeId)
+        && isValidYearMonth(data.yearMonth)
+        && (data.otherDeductions is int || data.otherDeductions is float)
+        && data.otherDeductions >= 0 && data.otherDeductions <= 10000000
+        && data.deductionNote is string && data.deductionNote.size() <= 200
+        && data.useCustomAdvanceDeduction is bool
+        && (data.customAdvanceDeduction is int || data.customAdvanceDeduction is float)
+        && data.customAdvanceDeduction >= 0 && data.customAdvanceDeduction <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployeeAdvance(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'employeeId', 'yearMonth', 'amount', 'advanceDate', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'employeeId', 'yearMonth', 'amount', 'advanceDate', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.employeeId is string && isValidId(data.employeeId)
+        && isValidYearMonth(data.yearMonth)
+        && (data.amount is int || data.amount is float)
+        && data.amount > 0 && data.amount <= 10000000
+        && isValidDateString(data.advanceDate)
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFinalizedSalary(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'employeeId', 'employeeName', 'empCode', 'yearMonth',
+          'basicSalary', 'dailyRate', 'monthlyAllowance', 'presentDays', 'absentDays',
+          'actualLeaves', 'lateMarks', 'lateConvertedLeaves', 'totalLeaves',
+          'absentDeduction', 'allowanceDeduction', 'earnedAllowance', 'advanceDeduction',
+          'otherDeductions', 'deductionNote', 'netSalaryPayable', 'finalizedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'employeeId', 'employeeName', 'empCode', 'yearMonth',
+          'basicSalary', 'dailyRate', 'monthlyAllowance', 'presentDays', 'absentDays',
+          'actualLeaves', 'lateMarks', 'lateConvertedLeaves', 'totalLeaves',
+          'absentDeduction', 'allowanceDeduction', 'earnedAllowance', 'advanceDeduction',
+          'otherDeductions', 'deductionNote', 'netSalaryPayable', 'finalizedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.employeeId is string && isValidId(data.employeeId)
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 80
+        && data.empCode is string && data.empCode.size() >= 1 && data.empCode.size() <= 20 && data.empCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidYearMonth(data.yearMonth)
+        && (data.basicSalary is int || data.basicSalary is float) && data.basicSalary >= 0 && data.basicSalary <= 10000000
+        && (data.dailyRate is int || data.dailyRate is float) && data.dailyRate >= 0 && data.dailyRate <= 1000000
+        && (data.monthlyAllowance is int || data.monthlyAllowance is float) && data.monthlyAllowance >= 0 && data.monthlyAllowance <= 1000000
+        && (data.presentDays is int || data.presentDays is float) && data.presentDays >= 0 && data.presentDays <= 31
+        && (data.absentDays is int || data.absentDays is float) && data.absentDays >= 0 && data.absentDays <= 31
+        && (data.actualLeaves is int || data.actualLeaves is float) && data.actualLeaves >= 0 && data.actualLeaves <= 31
+        && (data.lateMarks is int || data.lateMarks is float) && data.lateMarks >= 0 && data.lateMarks <= 31
+        && (data.lateConvertedLeaves is int || data.lateConvertedLeaves is float) && data.lateConvertedLeaves >= 0 && data.lateConvertedLeaves <= 31
+        && (data.totalLeaves is int || data.totalLeaves is float) && data.totalLeaves >= 0 && data.totalLeaves <= 62
+        && (data.absentDeduction is int || data.absentDeduction is float) && data.absentDeduction >= 0 && data.absentDeduction <= 10000000
+        && (data.allowanceDeduction is int || data.allowanceDeduction is float) && data.allowanceDeduction >= 0 && data.allowanceDeduction <= 1000000
+        && (data.earnedAllowance is int || data.earnedAllowance is float) && data.earnedAllowance >= 0 && data.earnedAllowance <= 1000000
+        && (data.advanceDeduction is int || data.advanceDeduction is float) && data.advanceDeduction >= 0 && data.advanceDeduction <= 10000000
+        && (data.otherDeductions is int || data.otherDeductions is float) && data.otherDeductions >= 0 && data.otherDeductions <= 10000000
+        && data.deductionNote is string && data.deductionNote.size() <= 200
+        && (data.netSalaryPayable is int || data.netSalaryPayable is float) && data.netSalaryPayable >= -10000000 && data.netSalaryPayable <= 10000000
+        && data.finalizedAt is timestamp;
+    }
+
+    function isValidSalaryPayment(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'employeeId', 'yearMonth', 'amount',
+          'paymentDate', 'type', 'method', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'employeeId', 'yearMonth', 'amount',
+          'paymentDate', 'type', 'method', 'note', 'createdAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.employeeId is string && isValidId(data.employeeId)
+        && isValidYearMonth(data.yearMonth)
+        && (data.amount is int || data.amount is float)
+        && data.amount > 0 && data.amount <= 10000000
+        && isValidDateString(data.paymentDate)
+        && data.type in ['salary', 'advance']
+        && data.method in ['Cash', 'Bank Transfer', 'JazzCash', 'Easypaisa', 'Cheque']
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /settings/{settingId} {
+        allow get: if isWorkspaceAuthorized(userId) && isValidId(settingId);
+        allow list: if isWorkspaceAuthorized(userId) && resource.data.ownerId == userId;
+        allow create: if isWorkspaceAuthorized(userId)
+          && isValidId(settingId)
+          && isValidShopSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isWorkspaceAuthorized(userId)
+          && isValidId(settingId)
+          && isValidShopSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'shopName', 'ownerName', 'defaultBasicSalary', 'defaultAllowance',
+            'officeStartTime', 'officeEndTime', 'graceMinutes', 'minWorkingHours', 'updatedAt'
+          ]);
+        allow delete: if isWorkspaceAuthorized(userId) && isValidId(settingId);
+      }
+
+      match /employees/{employeeId} {
+        allow get: if isWorkspaceAuthorized(userId) && isValidId(employeeId);
+        allow list: if isWorkspaceAuthorized(userId) && resource.data.ownerId == userId;
+        allow create: if isWorkspaceAuthorized(userId)
+          && isValidId(employeeId)
+          && isValidEmployee(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isWorkspaceAuthorized(userId)
+          && isValidId(employeeId)
+          && isValidEmployee(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'empCode', 'name', 'phone', 'role', 'joiningDate',
+            'basicSalary', 'monthlyAllowance', 'active', 'updatedAt'
+          ]);
+        allow delete: if isWorkspaceAuthorized(userId) && isValidId(employeeId);
+      }
+
+      match /attendance/{attendanceId} {
+        allow get: if isWorkspaceAuthorized(userId) && isValidId(attendanceId);
+        allow list: if isWorkspaceAuthorized(userId) && resource.data.ownerId == userId;
+        allow create: if isWorkspaceAuthorized(userId)
+          && isValidId(attendanceId)
+          && isValidAttendance(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/employees/$(incoming().employeeId));
+        allow update: if isWorkspaceAuthorized(userId)
+          && isValidId(attendanceId)
+          && isValidAttendance(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().employeeId == existing().employeeId
+          && incoming().yearMonth == existing().yearMonth
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['days', 'arrivalTimes', 'checkOutTimes', 'updatedAt']);
+        allow delete: if isWorkspaceAuthorized(userId) && isValidId(attendanceId);
+      }
+
+      match /salaryAdjustments/{adjustmentId} {
+        allow get: if isWorkspaceAuthorized(userId) && isValidId(adjustmentId);
+        allow list: if isWorkspaceAuthorized(userId) && resource.data.ownerId == userId;
+        allow create: if isWorkspaceAuthorized(userId)
+          && isValidId(adjustmentId)
+          && isValidSalaryAdjustment(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/employees/$(incoming().employeeId));
+        allow update: if isWorkspaceAuthorized(userId)
+          && isValidId(adjustmentId)
+          && isValidSalaryAdjustment(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().employeeId == existing().employeeId
+          && incoming().yearMonth == existing().yearMonth
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'otherDeductions', 'deductionNote', 'useCustomAdvanceDeduction', 'customAdvanceDeduction', 'updatedAt'
+          ]);
+        allow delete: if isWorkspaceAuthorized(userId) && isValidId(adjustmentId);
+      }
+
+      match /advances/{advanceId} {
+        allow get: if isWorkspaceAuthorized(userId) && isValidId(advanceId);
+        allow list: if isWorkspaceAuthorized(userId) && resource.data.ownerId == userId;
+        allow create: if isWorkspaceAuthorized(userId)
+          && isValidId(advanceId)
+          && isValidEmployeeAdvance(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/employees/$(incoming().employeeId));
+        allow update: if isWorkspaceAuthorized(userId)
+          && isValidId(advanceId)
+          && isValidEmployeeAdvance(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'employeeId', 'yearMonth', 'amount', 'advanceDate', 'note', 'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId)/employees/$(incoming().employeeId));
+        allow delete: if isWorkspaceAuthorized(userId) && isValidId(advanceId);
+      }
+
+      match /finalizedSalaries/{finalizedId} {
+        allow get: if isWorkspaceAuthorized(userId) && isValidId(finalizedId);
+        allow list: if isWorkspaceAuthorized(userId) && resource.data.ownerId == userId;
+        allow create: if isWorkspaceAuthorized(userId)
+          && isValidId(finalizedId)
+          && isValidFinalizedSalary(incoming(), userId)
+          && incoming().finalizedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/employees/$(incoming().employeeId));
+        allow update: if false;
+        allow delete: if isWorkspaceAuthorized(userId) && isValidId(finalizedId);
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isWorkspaceAuthorized(userId) && isValidId(paymentId);
+        allow list: if isWorkspaceAuthorized(userId) && resource.data.ownerId == userId;
+        allow create: if isWorkspaceAuthorized(userId)
+          && isValidId(paymentId)
+          && isValidSalaryPayment(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/employees/$(incoming().employeeId));
+        allow update: if isWorkspaceAuthorized(userId)
+          && isValidId(paymentId)
+          && isValidSalaryPayment(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().employeeId == existing().employeeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['yearMonth', 'amount', 'paymentDate', 'type', 'method', 'note']);
+        allow delete: if isWorkspaceAuthorized(userId) && isValidId(paymentId);
+      }
+    }
+  }
+}

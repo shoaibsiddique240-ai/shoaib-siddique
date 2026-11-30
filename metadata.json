@@ -1,0 +1,6 @@
+{
+  "name": "Employee Salary Manager",
+  "description": "Employee Salary & Attendance Management App with daily 31-day attendance tracking, automated allowance & late-to-leave salary calculation, partial & advance payments, and printable Excel/PDF reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

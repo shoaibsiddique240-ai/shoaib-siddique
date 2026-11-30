@@ -1,0 +1,430 @@
+{
+  "entities": {
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Workspace configuration including shop name, default salary parameters, and office timing rules.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "shopName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "defaultBasicSalary": {
+          "type": "number"
+        },
+        "defaultAllowance": {
+          "type": "number"
+        },
+        "officeStartTime": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "maxLength": 5
+        },
+        "officeEndTime": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "maxLength": 5
+        },
+        "graceMinutes": {
+          "type": "number"
+        },
+        "minWorkingHours": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "shopName",
+        "ownerName",
+        "defaultBasicSalary",
+        "defaultAllowance",
+        "officeStartTime",
+        "officeEndTime",
+        "graceMinutes",
+        "minWorkingHours",
+        "updatedAt"
+      ]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "An employee record with ID, joining date, basic salary, and monthly allowance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "empCode": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "joiningDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "basicSalary": {
+          "type": "number"
+        },
+        "monthlyAllowance": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "empCode",
+        "name",
+        "phone",
+        "role",
+        "joiningDate",
+        "basicSalary",
+        "monthlyAllowance",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Monthly daily attendance record for a single employee (days 1 to 31) and optional arrival times.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "employeeId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "yearMonth": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 7
+        },
+        "days": {
+          "type": "object",
+          "description": "Map of day number ('1'..'31') to status ('P'|'A'|'L'|'T')."
+        },
+        "arrivalTimes": {
+          "type": "object",
+          "description": "Optional map of day number ('1'..'31') to check-in time ('HH:MM')."
+        },
+        "checkOutTimes": {
+          "type": "object",
+          "description": "Optional map of day number ('1'..'31') to check-out time ('HH:MM')."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "employeeId", "yearMonth", "days", "updatedAt"]
+    },
+    "SalaryAdjustment": {
+      "title": "SalaryAdjustment",
+      "description": "Manual deductions and advance deduction override for an employee in a specific month.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "employeeId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "yearMonth": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 7
+        },
+        "otherDeductions": {
+          "type": "number"
+        },
+        "deductionNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "useCustomAdvanceDeduction": {
+          "type": "boolean"
+        },
+        "customAdvanceDeduction": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "employeeId",
+        "yearMonth",
+        "otherDeductions",
+        "deductionNote",
+        "useCustomAdvanceDeduction",
+        "customAdvanceDeduction",
+        "updatedAt"
+      ]
+    },
+    "EmployeeAdvance": {
+      "title": "EmployeeAdvance",
+      "description": "Permanent advance record issued to an employee with date, month, amount in PKR, and reason.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "employeeId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "yearMonth": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 7
+        },
+        "amount": {
+          "type": "number"
+        },
+        "advanceDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "employeeId",
+        "yearMonth",
+        "amount",
+        "advanceDate",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinalizedSalary": {
+      "title": "FinalizedSalary",
+      "description": "Immutable locked monthly salary calculation snapshot for an employee.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "employeeId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "employeeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "empCode": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "yearMonth": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 7
+        },
+        "basicSalary": { "type": "number" },
+        "dailyRate": { "type": "number" },
+        "monthlyAllowance": { "type": "number" },
+        "presentDays": { "type": "number" },
+        "absentDays": { "type": "number" },
+        "actualLeaves": { "type": "number" },
+        "lateMarks": { "type": "number" },
+        "lateConvertedLeaves": { "type": "number" },
+        "totalLeaves": { "type": "number" },
+        "absentDeduction": { "type": "number" },
+        "allowanceDeduction": { "type": "number" },
+        "earnedAllowance": { "type": "number" },
+        "advanceDeduction": { "type": "number" },
+        "otherDeductions": { "type": "number" },
+        "deductionNote": { "type": "string", "maxLength": 200 },
+        "netSalaryPayable": { "type": "number" },
+        "finalizedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "employeeId",
+        "employeeName",
+        "empCode",
+        "yearMonth",
+        "basicSalary",
+        "dailyRate",
+        "monthlyAllowance",
+        "presentDays",
+        "absentDays",
+        "actualLeaves",
+        "lateMarks",
+        "lateConvertedLeaves",
+        "totalLeaves",
+        "absentDeduction",
+        "allowanceDeduction",
+        "earnedAllowance",
+        "advanceDeduction",
+        "otherDeductions",
+        "deductionNote",
+        "netSalaryPayable",
+        "finalizedAt"
+      ]
+    },
+    "SalaryPayment": {
+      "title": "SalaryPayment",
+      "description": "A salary payment transaction for an employee in a given month.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "employeeId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "yearMonth": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "maxLength": 7
+        },
+        "amount": {
+          "type": "number"
+        },
+        "paymentDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "type": {
+          "type": "string",
+          "enum": ["salary", "advance"]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["Cash", "Bank Transfer", "JazzCash", "Easypaisa", "Cheque"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "employeeId",
+        "yearMonth",
+        "amount",
+        "paymentDate",
+        "type",
+        "method",
+        "note",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Workspace settings owned by the authenticated user."
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Employees managed by the workspace owner (up to 100)."
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Monthly attendance sheets per employee."
+    },
+    "/users/{userId}/salaryAdjustments/{adjustmentId}": {
+      "schema": { "$ref": "#/entities/SalaryAdjustment" },
+      "description": "Monthly manual deduction and advance deduction override entries per employee."
+    },
+    "/users/{userId}/advances/{advanceId}": {
+      "schema": { "$ref": "#/entities/EmployeeAdvance" },
+      "description": "Permanent employee advance records with edit/delete support."
+    },
+    "/users/{userId}/finalizedSalaries/{finalizedId}": {
+      "schema": { "$ref": "#/entities/FinalizedSalary" },
+      "description": "Frozen month-end finalized salary snapshots per employee."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/SalaryPayment" },
+      "description": "Salary payment history entries."
+    }
+  }
+}
